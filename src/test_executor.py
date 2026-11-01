@@ -23,3 +23,11 @@ print("syntax:", r["passed"], r["error_type"])                               # e
 
 # 5. Fence extraction
 print("fence:", repr(extract_code("text\n```python\nx = 1\n```\nmore")))     # expect 'x = 1\n'
+
+# 6. Assertion counting: canonical passes all, wrong passes fewer, syntax error passes none
+r = run_code(p, p["canonical_solution"])
+print("counts canonical:", r["assertions_passed"], "/", r["assertions_total"])   # expect N / N
+r = run_code(p, wrong)
+print("counts wrong:", r["assertions_passed"], "/", r["assertions_total"])       # expect < N
+r = run_code(p, "def intersperse(:\n")
+print("counts syntax:", r["assertions_passed"], "/", r["assertions_total"])      # expect 0 / N
