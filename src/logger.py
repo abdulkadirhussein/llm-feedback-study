@@ -11,6 +11,8 @@ COLUMNS = [
     "timestamp", "run_id", "task_id", "condition", "attempt",
     "passed", "assertions_passed", "assertions_total", "error_type",
     "feedback_sent", "llm_response", "prompt_tokens", "completion_tokens",
+    "feedback_prompt_tokens", "feedback_completion_tokens",
+    "feedback_target_len", "feedback_actual_len", "feedback_length_ok",
 ]
 
 
@@ -25,7 +27,9 @@ class AttemptLogger:
                 csv.DictWriter(f, fieldnames=COLUMNS).writeheader()
 
     def log(self, task_id, condition, attempt, passed, assertions_passed, assertions_total,
-            error_type, feedback_sent, llm_response, prompt_tokens, completion_tokens):
+            error_type, feedback_sent, llm_response, prompt_tokens, completion_tokens,
+            feedback_prompt_tokens=0, feedback_completion_tokens=0,
+            feedback_target_len=None, feedback_actual_len=None, feedback_length_ok=None):
         row = {
             "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "run_id": self.run_id,
@@ -40,6 +44,11 @@ class AttemptLogger:
             "llm_response": llm_response,
             "prompt_tokens": prompt_tokens,
             "completion_tokens": completion_tokens,
+            "feedback_prompt_tokens": feedback_prompt_tokens,
+            "feedback_completion_tokens": feedback_completion_tokens,
+            "feedback_target_len": "" if feedback_target_len is None else feedback_target_len,
+            "feedback_actual_len": "" if feedback_actual_len is None else feedback_actual_len,
+            "feedback_length_ok": "" if feedback_length_ok is None else int(bool(feedback_length_ok)),
         }
         with open(self.path, "a", newline="", encoding="utf-8") as f:
             csv.DictWriter(f, fieldnames=COLUMNS).writerow(row)
