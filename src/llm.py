@@ -7,15 +7,19 @@ URL = "http://localhost:11434/api/chat"
 TIMEOUT = 300  # seconds; the first call loads the model and is slow
 
 
-def chat(messages, temperature=TEMPERATURE):
-    """Send a list of {"role", "content"} messages. Returns text and token counts."""
+def chat(messages, temperature=TEMPERATURE, seed=None):
+    """Send a list of {"role", "content"} messages. Returns text and token counts.
+    seed: optional int passed to Ollama so a run can be repeated exactly (None = unseeded)."""
+    options = {"temperature": temperature}
+    if seed is not None:
+        options["seed"] = seed
     response = requests.post(
         URL,
         json={
             "model": MODEL,
             "messages": messages,
             "stream": False,
-            "options": {"temperature": temperature},
+            "options": options,
         },
         timeout=TIMEOUT,
     )

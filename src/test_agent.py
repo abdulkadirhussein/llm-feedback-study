@@ -143,3 +143,28 @@ with tempfile.TemporaryDirectory() as tmp:
     assert rows[0]["feedback_target_len"] == "" and rows[0]["feedback_length_ok"] == ""
     assert rows[1]["feedback_length_ok"] == "1" and rows[1]["feedback_actual_len"] == rows[1]["feedback_target_len"]
 print("10 OK: loop works under C, length-match info logged")
+
+# 11. Seed: llm.chat sends the seed to Ollama only when given; the logger records it
+import llm
+sent = []
+class _Resp:
+    def raise_for_status(self): pass
+    def json(self): return {"message": {"content": "x"}, "prompt_eval_count": 1, "eval_count": 1}
+_orig_post = llm.requests.post
+llm.requests.post = lambda url, json=None, timeout=None: (sent.append(json), _Resp())[1]
+try:
+    llm.chat([{"role": "user", "content": "hi"}])
+    llm.chat([{"role": "user", "content": "hi"}], seed=3)
+finally:
+    llm.requests.post = _orig_post
+assert "seed" not in sent[0]["options"] and sent[1]["options"]["seed"] == 3
+assert sent[1]["options"]["temperature"] == llm.TEMPERATURE
+with tempfile.TemporaryDirectory() as tmp:
+    log = AttemptLogger("t11", results_dir=tmp, seed=4)
+    chat_fn, _ = fake_model([RIGHT])
+    assert run_problem(p, "A", log, chat_fn=chat_fn) == 1
+    assert read(log)[0]["seed"] == "4"
+    log2 = AttemptLogger("t11b", results_dir=tmp)
+    run_problem(p, "A", log2, chat_fn=chat_fn)
+    assert read(log2)[0]["seed"] == ""
+print("11 OK: seed reaches Ollama options only when set, and is logged per row")

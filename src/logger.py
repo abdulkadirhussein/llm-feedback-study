@@ -13,12 +13,14 @@ COLUMNS = [
     "feedback_sent", "llm_response", "prompt_tokens", "completion_tokens",
     "feedback_prompt_tokens", "feedback_completion_tokens",
     "feedback_target_len", "feedback_actual_len", "feedback_length_ok",
+    "seed",
 ]
 
 
 class AttemptLogger:
-    def __init__(self, run_id, results_dir=RESULTS_DIR):
+    def __init__(self, run_id, results_dir=RESULTS_DIR, seed=None):
         self.run_id = run_id
+        self.seed = seed
         results_dir = Path(results_dir)
         results_dir.mkdir(parents=True, exist_ok=True)
         self.path = results_dir / f"{run_id}.csv"
@@ -49,6 +51,7 @@ class AttemptLogger:
             "feedback_target_len": "" if feedback_target_len is None else feedback_target_len,
             "feedback_actual_len": "" if feedback_actual_len is None else feedback_actual_len,
             "feedback_length_ok": "" if feedback_length_ok is None else int(bool(feedback_length_ok)),
+            "seed": "" if self.seed is None else self.seed,
         }
         with open(self.path, "a", newline="", encoding="utf-8") as f:
             csv.DictWriter(f, fieldnames=COLUMNS).writerow(row)

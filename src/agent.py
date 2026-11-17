@@ -1,7 +1,9 @@
 """Agent loop: generate -> execute -> (feedback -> regenerate) up to MAX_ATTEMPTS attempts in total.
 
-Run dev trials from agent/:  python src/agent.py <run_id> <condition> <problem numbers...>
-  e.g.  python src/agent.py dev1 A 5 50 120
+Run dev trials from agent/:  python src/agent.py <run_id> <condition> <problem numbers...> [--seed N]
+  e.g.  python src/agent.py dev1 A 5 50 120 --seed 1
+With --seed N every model call in the run (generator, critic, rephrase) uses seed N, so the run can be
+repeated exactly; the seed is logged in a column. Without it the run is unseeded.
 Dev trials write to results/dev/<run_id>.csv (safe to delete). Real runs will write to results/.
 
 Conditions (decisions.md, 2026-11-04):
@@ -173,15 +175,22 @@ def run_problem(problem, condition, logger, chat_fn=chat, max_attempts=MAX_ATTEM
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 4:
-        sys.exit("Usage: python src/agent.py <run_id> <condition> <problem numbers...>")
-    run_id, condition = sys.argv[1], sys.argv[2]
-    numbers = [int(n) for n in sys.argv[3:]]
+    args = sys.argv[1:]
+    seed = None
+    if "--seed" in args:
+        i = args.index("--seed")
+        seed = int(args[i + 1])
+        del args[i:i + 2]
+    if len(args) < 3:
+        sys.exit("Usage: python src/agent.py <run_id> <condition> <problem numbers...> [--seed N]")
+    run_id, condition = args[0], args[1]
+    numbers = [int(n) for n in args[2:]]
     problems = load_problems()
-    logger = AttemptLogger(run_id, results_dir=RESULTS_DIR / "dev")
+    logger = AttemptLogger(run_id, results_dir=RESULTS_DIR / "dev", seed=seed)
+    chat_fn = lambda messages: chat(messages, seed=seed)  # same seed on every call in the run
     for n in numbers:
         problem = problems[n]
-        solved_at = run_problem(problem, condition, logger)
+        solved_at = run_problem(problem, condition, logger, chat_fn=chat_fn)
         status = f"solved at attempt {solved_at}" if solved_at else "NOT solved"
         print(f"{problem['task_id']}: {status}")
     print(f"Log: {logger.path}")
