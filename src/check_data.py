@@ -32,8 +32,10 @@ def _key(k):
     return int(k[0].split("/")[1]), k[1]
 
 
-def check(path, numbers, seed=None, with_tokens=True):
-    """Return (errors, warnings, report_lines) for one CSV."""
+def check(path, numbers, seed=None, with_tokens=True, conditions=None):
+    """Return (errors, warnings, report_lines) for one CSV. conditions: the conditions the file should hold
+    (default: all five); the per-attempt-seed rerun only holds B, C and E."""
+    conds = list(conditions) if conditions else CONDS
     errors, warns, report = [], [], []
     path = Path(path)
     with open(path, newline="", encoding="utf-8") as f:
@@ -116,7 +118,7 @@ def check(path, numbers, seed=None, with_tokens=True):
                 errors.append(f"{here}: length-match columns filled outside condition C")
 
     # --- coverage ---
-    expected = {(t, c) for t in expected_tasks for c in CONDS}
+    expected = {(t, c) for t in expected_tasks for c in conds}
     missing, extra = sorted(expected - set(groups), key=_key), sorted(set(groups) - expected, key=_key)
     if missing:
         errors.append(f"{len(missing)} problem x condition pairs missing, e.g. {[f'{t} {c}' for t, c in missing[:6]]}")
@@ -141,7 +143,7 @@ def check(path, numbers, seed=None, with_tokens=True):
         return any(r["passed"] == "1" and int(r["attempt"]) <= k for r in rs)
     solved1 = {}
     report.append("Sanity summary (problems solved within k attempts):")
-    for c in CONDS:
+    for c in conds:
         gs = [rs for (t, cc), rs in groups.items() if cc == c]
         solved1[c] = sum(within(g, 1) for g in gs)
         report.append(f"  {c}: {len(gs)} problems | k=1: {solved1[c]} | k=3: {sum(within(g, 3) for g in gs)} "
@@ -154,7 +156,7 @@ def check(path, numbers, seed=None, with_tokens=True):
         try:
             from lengths import count_tokens
             report.append("Mean feedback length in tokens (message without the frame):")
-            for c in "BCDE":
+            for c in [x for x in "BCDE" if x in conds]:
                 msgs = [r["feedback_sent"][:-len(TAIL)] for (t, cc), rs in groups.items() if cc == c
                         for r in rs[1:] if r["feedback_sent"].endswith(TAIL)]
                 if msgs:
@@ -188,10 +190,10 @@ def check(path, numbers, seed=None, with_tokens=True):
     return errors, warns, report
 
 
-def write_leakage_sheet(path, n=25, rng_seed=2026):
+def write_leakage_sheet(path, n=25, rng_seed=2026, out_name=None):
     """Random sample of E feedback messages for hand-coding 'does the direction state the fix?'."""
     path = Path(path)
-    out = path.with_name(path.stem + "_E_leakage_sample.csv")
+    out = path.with_name(out_name or (path.stem + "_E_leakage_sample.csv"))
     if out.exists():
         return f"{out.name} already exists; not overwriting your hand-coding."
     with open(path, newline="", encoding="utf-8") as f:
@@ -212,6 +214,7 @@ def main(argv=None):
     p.add_argument("--set", dest="set_name", choices=["all", "failing"], help="default: from the file name")
     p.add_argument("--seed", type=int, help="default: from the file name (..._s<seed>.csv)")
     p.add_argument("--leakage-sample", type=int, metavar="N", help="also write N E messages for hand-coding")
+    p.add_argument("--leakage-out", help="file name for the leakage sheet (default <csv>_E_leakage_sample.csv); use with N >= all messages to code every E message")
     a = p.parse_args(argv)
     name = Path(a.csv_path).name
     set_name = a.set_name or ("failing" if "failing" in name else "all")
@@ -229,7 +232,7 @@ def main(argv=None):
         if len(items) > 15:
             print(f"  ... and {len(items) - 15} more")
     if a.leakage_sample:
-        print("\n" + write_leakage_sheet(a.csv_path, a.leakage_sample))
+        print("\n" + write_leakage_sheet(a.csv_path, a.leakage_sample, out_name=a.leakage_out))
     print("\nRESULT:", "FAILED" if errors else "OK (no errors)" + (", check the warnings" if warns else ""))
     return 1 if errors else 0
 
