@@ -1,0 +1,11 @@
+set,condition,runs,total_tokens,mean_per_run,generator_tokens,feedback_call_tokens,runs_failing_attempt1,repaired,repair_cost_tokens,repair_tokens_per_success
+"main run, seed 1, 164 problems",A,164,72215,440.3,72215,0,15,4,28781,7195.0
+"main run, seed 1, 164 problems",B,164,94150,574.1,94150,0,15,0,50716,
+"main run, seed 1, 164 problems",C,164,130439,795.4,93265,37174,15,0,87005,
+"main run, seed 1, 164 problems",D,164,104845,639.3,80224,24621,15,4,61411,15353.0
+"main run, seed 1, 164 problems",E,164,114317,697.1,86393,27924,15,4,70883,17721.0
+"18 failing problems, seeds 1-5 (90 runs)",A,90,180543,2006.0,180543,0,76,20,152103,7605.0
+"18 failing problems, seeds 1-5 (90 runs)",B,90,275335,3059.3,275335,0,76,7,246895,35271.0
+"18 failing problems, seeds 1-5 (90 runs)",C,90,452115,5023.5,272714,179401,76,5,423675,84735.0
+"18 failing problems, seeds 1-5 (90 runs)",D,90,344656,3829.5,217223,127433,76,19,316216,16643.0
+"18 failing problems, seeds 1-5 (90 runs)",E,90,378499,4205.5,237983,140516,76,25,350059,14002.0
